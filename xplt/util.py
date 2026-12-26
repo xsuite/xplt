@@ -179,21 +179,26 @@ class AttrDict(dict):
 
 
 def average(*data, n=100, function=np.mean, logspace=False, keepdim=False):
-    """Average the data
+    """Average each series independently over windows along the last axis.
 
-    Applies the function to n subsequent points of the data (along last axis) to yield one point in the output
+    With ``logspace=True`` and ``n=2``, eight samples form three complete windows:
+    ``[0:2]``, ``[2:4]`` and ``[4:8]``. A ninth sample starts an incomplete window
+    and does not contribute to any average.
 
     Args:
-        data (np.ndarray): the data to average over
-        n (int | floor): number of subsequent datapoints of intput to average into one point in the output.
-            If the input size is not a multiple of n, the data will be clipped.
-            In case of logspace scaling, this can be a flost (usually 1 < n < 2 gives good results)
-        function (function): averaging function to apply to last axis of input data. Defaults to np.mean
-        logspace (bool): If true, average N subsequent points where N is adjusted along the data to yield equal window sizes on a log scale
-        keepdim (bool): If true, repeat averaged data to keep the diemension of the input array
+        *data (np.ndarray): Arrays to average.
+        n (int | float): Window length in samples (integer) or the base of the
+            logarithmic spacing (greater than one).
+        function (callable): Reduction applied to each window with ``axis=-1``.
+            Defaults to ``np.mean``.
+        logspace (bool): Start at zero and use successive powers of ``n`` up to
+            the series length as window boundaries, rounded down to integers.
+        keepdim (bool): Repeat each result over its window to preserve the input
+            shape. An incomplete trailing window is padded with ``NaN``, so
+            the reduction in linear mode must return a dtype that supports it.
 
     Returns:
-        averaged data
+        np.ndarray | list[np.ndarray]: One result per input array.
     """
     result = []
     for d in data:
@@ -210,13 +215,16 @@ def average(*data, n=100, function=np.mean, logspace=False, keepdim=False):
                 )
         else:
             # log space: work on every subsequent n**i samples
-            N = n ** np.arange(1, np.log(d.shape[-1]) / np.log(n))
-            N = np.unique(np.hstack(([0], N[N < d.shape[-1]].astype("int"))))
-            new = np.nan * (
-                np.empty_like(d) if keepdim else np.empty([*d.shape[:-1], N.size - 1])
-            )
+            N = n ** np.arange(1, 1 + np.log(d.shape[-1]) / np.log(n))
+            N = np.unique(np.hstack(([0], N[N <= d.shape[-1]].astype("int"))))
+            shape = d.shape if keepdim else (*d.shape[:-1], N.size - 1)
+            new = np.full(shape, np.nan, dtype=np.result_type(d, float))
             for i, (n0, n1) in enumerate(zip(N[:-1], N[1:])):
-                new[..., slice(n0, n1) if keepdim else i] = function(d[..., n0:n1])
+                value = function(d[..., n0:n1], axis=-1)
+                if keepdim:
+                    new[..., n0:n1] = np.expand_dims(value, axis=-1)
+                else:
+                    new[..., i] = value
 
         result.append(new)
 

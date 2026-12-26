@@ -73,3 +73,20 @@ def test_averaging():
     assert_equal(avg, [1.5, 1.5, 4.5, 4.5, 7, 7, 6.5, 6.5, 19, 19])
     avg = xplt.util.average(data, n=3, function=np.max)
     assert_equal(avg, [4, 8, 25])
+
+
+@pytest.mark.parametrize("keepdim", [False, True])
+def test_log_average_independent_series(keepdim):
+    data = np.arange(18).reshape(2, 9)
+    avg = xplt.util.average(data, n=2, logspace=True, keepdim=keepdim)
+    expected = np.array([[0.5, 2.5, 5.5], [9.5, 11.5, 14.5]])
+    if keepdim:
+        expected = np.repeat(expected, [2, 2, 4], axis=-1)
+        expected = np.pad(expected, [(0, 0), (0, 1)], constant_values=np.nan)
+    assert_equal(avg, expected)
+
+
+def test_log_average_includes_last_complete_window():
+    data = np.arange(8)
+    avg = xplt.util.average(data, n=2, logspace=True, function=np.max)
+    assert_equal(avg, [1, 3, 7])
