@@ -210,13 +210,16 @@ def average(*data, n=100, function=np.mean, logspace=False, keepdim=False):
                 )
         else:
             # log space: work on every subsequent n**i samples
-            N = n ** np.arange(1, np.log(d.shape[-1]) / np.log(n))
-            N = np.unique(np.hstack(([0], N[N < d.shape[-1]].astype("int"))))
-            new = np.nan * (
-                np.empty_like(d) if keepdim else np.empty([*d.shape[:-1], N.size - 1])
-            )
+            N = n ** np.arange(1, 1 + np.log(d.shape[-1]) / np.log(n))
+            N = np.unique(np.hstack(([0], N[N <= d.shape[-1]].astype("int"))))
+            shape = d.shape if keepdim else (*d.shape[:-1], N.size - 1)
+            new = np.full(shape, np.nan, dtype=np.result_type(d, float))
             for i, (n0, n1) in enumerate(zip(N[:-1], N[1:])):
-                new[..., slice(n0, n1) if keepdim else i] = function(d[..., n0:n1])
+                value = function(d[..., n0:n1], axis=-1)
+                if keepdim:
+                    new[..., n0:n1] = np.expand_dims(value, axis=-1)
+                else:
+                    new[..., i] = value
 
         result.append(new)
 
