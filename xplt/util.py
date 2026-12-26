@@ -179,21 +179,25 @@ class AttrDict(dict):
 
 
 def average(*data, n=100, function=np.mean, logspace=False, keepdim=False):
-    """Average the data
+    """Average each series independently over windows along the last axis.
 
-    Applies the function to n subsequent points of the data (along last axis) to yield one point in the output
+    With ``logspace=True`` and ``n=2``, eight samples form three complete windows:
+    ``[0:2]``, ``[2:4]`` and ``[4:8]``. A ninth sample starts an incomplete window
+    and is omitted unless ``keepdim=True``.
 
     Args:
-        data (np.ndarray): the data to average over
-        n (int | floor): number of subsequent datapoints of intput to average into one point in the output.
-            If the input size is not a multiple of n, the data will be clipped.
-            In case of logspace scaling, this can be a flost (usually 1 < n < 2 gives good results)
-        function (function): averaging function to apply to last axis of input data. Defaults to np.mean
-        logspace (bool): If true, average N subsequent points where N is adjusted along the data to yield equal window sizes on a log scale
-        keepdim (bool): If true, repeat averaged data to keep the diemension of the input array
+        *data (np.ndarray): Arrays to average.
+        n (int | float): Window length in samples (integer) or the base of the
+            logarithmic spacing (greater than one).
+        function (callable): Reduction applied to each window with ``axis=-1``.
+            Defaults to ``np.mean``.
+        logspace (bool): Start at zero and use successive powers of ``n`` up to
+            the series length as window boundaries, rounded down to integers.
+        keepdim (bool): Repeat each result over its window to preserve the input
+            shape. Fill any incomplete trailing window with ``NaN``.
 
     Returns:
-        averaged data
+        np.ndarray | list[np.ndarray]: One result per input array.
     """
     result = []
     for d in data:
