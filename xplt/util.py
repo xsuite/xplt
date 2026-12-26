@@ -183,7 +183,7 @@ def average(*data, n=100, function=np.mean, logspace=False, keepdim=False):
 
     With ``logspace=True`` and ``n=2``, eight samples form three complete windows:
     ``[0:2]``, ``[2:4]`` and ``[4:8]``. A ninth sample starts an incomplete window
-    and is omitted unless ``keepdim=True``.
+    and does not contribute to any average.
 
     Args:
         *data (np.ndarray): Arrays to average.
@@ -194,7 +194,8 @@ def average(*data, n=100, function=np.mean, logspace=False, keepdim=False):
         logspace (bool): Start at zero and use successive powers of ``n`` up to
             the series length as window boundaries, rounded down to integers.
         keepdim (bool): Repeat each result over its window to preserve the input
-            shape. Fill any incomplete trailing window with ``NaN``.
+            shape. An incomplete trailing window is padded with ``NaN``, so
+            the reduction in linear mode must return a dtype that supports it.
 
     Returns:
         np.ndarray | list[np.ndarray]: One result per input array.
