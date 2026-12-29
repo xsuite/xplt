@@ -229,12 +229,15 @@ class ParticleHistogramPlotMixin:
 
         """
 
+        # Histogram weights are summed in the plot's data unit for q.
+        q = (kwargs.get("data_units") or {}).get("q", find_property("q"))
+        q_unit = q if isinstance(q, str) else q.unit
         self._histogram_particle_properties = dict(
             count=Property("$N$", "1", description="Particles per bin"),
             cumulative=Property("$N$", "1", description="Particles (cumulative)"),
             rate=Property("$\\dot{N}$", "1/s", description="Particle rate"),
-            charge=Property("$Q$", find_property("q").unit, description="Charge per bin"),
-            current=Property("$I$", f"({find_property('q').unit})/s", description="Current"),
+            charge=Property("$Q$", q_unit, description="Charge per bin"),
+            current=Property("$I$", f"({q_unit})/s", description="Current"),
         )
 
         # Update kwargs with particle specific settings
